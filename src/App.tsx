@@ -5,7 +5,6 @@ import {
   MapPin, Navigation, Phone, RefreshCw, Search, ShieldCheck, Sparkles,
   Stethoscope, UploadCloud, UserRound,
 } from 'lucide-react'
-import { extractPdfText, parsePlan } from './lib/pdf'
 import { searchProviders, specialties } from './lib/providers'
 import { saveSearch, storageMode } from './lib/storage'
 import type { DirectoryProvider, PlanRules } from './types'
@@ -212,6 +211,7 @@ function CareApp() {
     setLoading(true)
     setError('')
     try {
+      const { extractPdfText, parsePlan } = await import('./lib/pdf')
       const text = await extractPdfText(file)
       if (text.trim().length < 30) throw new Error('This looks like a scanned PDF. You can still browse providers without uploading it.')
       setPlan(parsePlan(text, file.name))

@@ -185,14 +185,19 @@ function planIdentity(pages: string[], filename: string) {
 
 export async function extractPdfText(file: File): Promise<string> {
   const bytes = await file.arrayBuffer()
-  const document = await pdfjs.getDocument({ data: bytes }).promise
-  const pages: string[] = []
-  for (let index = 1; index <= document.numPages; index += 1) {
-    const page = await document.getPage(index)
-    const content = await page.getTextContent()
-    pages.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '))
+  const loadingTask = pdfjs.getDocument({ data: bytes })
+  try {
+    const document = await loadingTask.promise
+    const pages: string[] = []
+    for (let index = 1; index <= document.numPages; index += 1) {
+      const page = await document.getPage(index)
+      const content = await page.getTextContent()
+      pages.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '))
+    }
+    return pages.join('\n---PAGE_BREAK---\n')
+  } finally {
+    await loadingTask.destroy()
   }
-  return pages.join('\n---PAGE_BREAK---\n')
 }
 
 export function parsePlan(text: string, filename: string): PlanRules {

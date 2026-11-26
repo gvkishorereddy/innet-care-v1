@@ -3,7 +3,27 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('pdfjs-dist', () => ({ GlobalWorkerOptions: {}, getDocument: vi.fn() }))
 vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({ default: 'pdf-worker.js' }))
 
-import { parsePlan } from './pdf'
+import { getDocument } from 'pdfjs-dist'
+import { extractPdfText, parsePlan } from './pdf'
+
+describe('extractPdfText', () => {
+  it.each([false, true])('releases PDF resources after extraction (page error: %s)', async (pageError) => {
+    const destroy = vi.fn().mockResolvedValue(undefined)
+    const getTextContent = vi.fn()
+    if (pageError) getTextContent.mockRejectedValue(new Error('Page unreadable'))
+    else getTextContent.mockResolvedValue({ items: [{ str: 'Benefits' }] })
+    const task = {
+      destroy,
+      promise: Promise.resolve({ numPages: 1, getPage: async () => ({ getTextContent }) }),
+    }
+    vi.mocked(getDocument).mockReturnValue(task as unknown as ReturnType<typeof getDocument>)
+    const file = { arrayBuffer: async () => new ArrayBuffer(0) } as File
+
+    if (pageError) await expect(extractPdfText(file)).rejects.toThrow('Page unreadable')
+    else await expect(extractPdfText(file)).resolves.toBe('Benefits')
+    expect(destroy).toHaveBeenCalledOnce()
+  })
+})
 
 describe('parsePlan', () => {
   it('rejects an unrelated PDF instead of using sample values', () => {
