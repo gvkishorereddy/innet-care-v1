@@ -18,10 +18,14 @@ function moneyOrUnknown(value: number | null) {
   return value === null ? 'Not found in document' : currency.format(value)
 }
 
-function specialistBenefit(plan: PlanRules) {
-  if (plan.specialistCopay !== null) return `${currency.format(plan.specialistCopay)} copay`
-  if (plan.specialistCoinsurance !== null) return `${plan.specialistCoinsurance}% after deductible`
+function costShare(copay: number | null, coinsurance: number | null, copaySuffix = 'copay') {
+  if (copay !== null) return `${currency.format(copay)} ${copaySuffix}`
+  if (coinsurance !== null) return `${coinsurance}% coinsurance`
   return 'Not found in document'
+}
+
+function specialistBenefit(plan: PlanRules) {
+  return costShare(plan.specialistCopay, plan.specialistCoinsurance)
 }
 
 function Logo() {
@@ -110,12 +114,13 @@ function PlanSummary({ plan, onContinue }: { plan: PlanRules; onContinue: () => 
         <article><CircleDollarSign /><span>Family deductible</span><strong>{moneyOrUnknown(plan.familyDeductible)}</strong></article>
         <article><ShieldCheck /><span>Individual OOP max</span><strong>{moneyOrUnknown(plan.outOfPocketMax)}</strong></article>
         <article><ShieldCheck /><span>Family OOP max</span><strong>{moneyOrUnknown(plan.familyOutOfPocketMax)}</strong></article>
-        <article><Stethoscope /><span>Primary care visit</span><strong>{moneyOrUnknown(plan.primaryCareCopay)}</strong></article>
+        <article><Stethoscope /><span>Primary care visit</span><strong>{plan.primaryCareCopay === null ? 'Not found in document' : `${currency.format(plan.primaryCareCopay)} copay`}</strong></article>
         <article><Stethoscope /><span>Specialist visit</span><strong>{specialistBenefit(plan)}</strong></article>
-        <article><Navigation /><span>Urgent care</span><strong>{moneyOrUnknown(plan.urgentCareCopay)}</strong></article>
-        <article><Navigation /><span>Emergency room</span><strong>{moneyOrUnknown(plan.emergencyRoomCopay)}</strong></article>
-        <article><CircleDollarSign /><span>Generic prescription</span><strong>{moneyOrUnknown(plan.genericDrugCopay)}</strong></article>
-        <article><CircleDollarSign /><span>Preferred brand Rx</span><strong>{moneyOrUnknown(plan.preferredBrandDrugCopay)}</strong></article>
+        <article><Navigation /><span>Urgent care</span><strong>{costShare(plan.urgentCareCopay, plan.urgentCareCoinsurance)}</strong></article>
+        <article><Navigation /><span>Emergency room</span><strong>{costShare(plan.emergencyRoomCopay, plan.emergencyRoomCoinsurance)}</strong></article>
+        <article><CircleDollarSign /><span>Preferred generic Rx</span><strong>{plan.preferredGenericDrugCopay === null ? 'Not found in document' : `${currency.format(plan.preferredGenericDrugCopay)} retail copay`}</strong></article>
+        <article><CircleDollarSign /><span>Generic Rx</span><strong>{plan.genericDrugCopay === null ? 'Not found in document' : `${currency.format(plan.genericDrugCopay)} retail copay`}</strong></article>
+        <article><CircleDollarSign /><span>Preferred brand Rx</span><strong>{costShare(plan.preferredBrandDrugCopay, plan.preferredBrandDrugCoinsurance)}</strong></article>
         <article><Navigation /><span>Specialist referral</span><strong>{plan.referralRequired === null ? 'Not found in document' : plan.referralRequired ? 'Required' : 'Not required'}</strong></article>
       </div>
       <div className="citation-block">

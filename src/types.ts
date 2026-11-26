@@ -16,9 +16,13 @@ export type PlanRules = {
   specialistCopay: number | null
   specialistCoinsurance: number | null
   urgentCareCopay: number | null
+  urgentCareCoinsurance: number | null
   emergencyRoomCopay: number | null
+  emergencyRoomCoinsurance: number | null
+  preferredGenericDrugCopay: number | null
   genericDrugCopay: number | null
   preferredBrandDrugCopay: number | null
+  preferredBrandDrugCoinsurance: number | null
   referralRequired: boolean | null
   citations: Citation[]
 }

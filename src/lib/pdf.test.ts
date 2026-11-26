@@ -50,4 +50,46 @@ describe('parsePlan', () => {
     expect(new Set(plan.citations.map((item) => item.excerpt)).size).toBe(3)
     expect(plan.citations.every((item) => !/\$[\d,]*…$/.test(item.excerpt))).toBe(true)
   })
+
+  it('handles spaced SBC labels, coinsurance, drug subtiers, and a no-referral answer', () => {
+    const cigna = [
+      [
+        'Summary of Benefits and Coverage: What this Plan Covers & What You Pay for Covered Services',
+        'Cigna Health and Life Insurance Co.: Connect Silver 3250/4900 Indiv Medical/Rx Deductible',
+        'Coverage for: Individual & Family | Plan Type: EPO',
+        'What is the overall deductible? $3,250 person/ $6,500 family.',
+        'What is the out-of- pocket limit for this plan? $9,200 person/ $18,400 family.',
+      ].join(' '),
+      [
+        'Do you need a referral to see a specialist? No. You can see the specialist you choose without a referral.',
+        'Primary care visit to treat an injury or illness $25 copayment/visit, deductible does not apply.',
+        'Specialist visit $95 copayment/visit, deductible does not apply.',
+      ].join(' '),
+      [
+        'Generic drugs Preferred Generic: $3 copayment (retail) / $7.50 copayment (home delivery); deductible does not apply.',
+        'Generic: $15 copayment (retail) / $37.50 copayment (home delivery); deductible does not apply.',
+        'Preferred brand drugs 46% coinsurance (retail/home delivery).',
+        'Emergency room care 50% coinsurance.',
+        'Urgent care $30 copayment/visit, deductible does not apply.',
+      ].join(' '),
+    ].join('\n---PAGE_BREAK---\n')
+
+    const plan = parsePlan(cigna, 'opaque-filename.pdf')
+
+    expect(plan.planName).toBe('Connect Silver 3250/4900 Indiv Medical/Rx Deductible')
+    expect(plan.networkName).toContain('EPO')
+    expect(plan.deductible).toBe(3250)
+    expect(plan.familyDeductible).toBe(6500)
+    expect(plan.outOfPocketMax).toBe(9200)
+    expect(plan.familyOutOfPocketMax).toBe(18400)
+    expect(plan.primaryCareCopay).toBe(25)
+    expect(plan.specialistCopay).toBe(95)
+    expect(plan.urgentCareCopay).toBe(30)
+    expect(plan.emergencyRoomCopay).toBeNull()
+    expect(plan.emergencyRoomCoinsurance).toBe(50)
+    expect(plan.preferredGenericDrugCopay).toBe(3)
+    expect(plan.genericDrugCopay).toBe(15)
+    expect(plan.preferredBrandDrugCoinsurance).toBe(46)
+    expect(plan.referralRequired).toBe(false)
+  })
 })
